@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق نماء NAMAA - المطور</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* المتغيرات الأساسية (الوضع الفاتح) */
+        :root {
+            --bg-color: #E3F1F2;      
+            --primary-color: #A2DDE2;
+            --primary-dark: #7abcc2;
+            --white: #ffffff;
+            --surface: #f8fbfc;
+            --text-dark: #2c3e50;
+            --text-light: #7f8c8d;
+            --shadow: 0 8px 25px rgba(0,0,0,0.06);
+            --danger: #ff4757;
+            --success: #2ed573;
+            --border-radius: 20px;
+        }
+
+        /* متغيرات الوضع الداكن */
+        .dark-mode {
+            --bg-color: #121212;
+            --primary-color: #4db3bc; /* نسخة أغمق قليلاً من الفيروزي للتوافق مع الداكن */
+            --primary-dark: #378b93;
+            --white: #1e1e1e;
+            --surface: #252525;
+            --text-dark: #f1f2f6;
+            --text-light: #a4b0be;
+            --shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif; /* تطبيق الخط العربي */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #d1e3e5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.3s ease;
+        }
+
+        /* حاوية محاكاة الجوال */
+        .app-container {
+            width: 375px;
+            height: 812px;
+            background: var(--bg-color);
+            border: 10px solid #222;
+            border-radius: 45px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            transition: background 0.4s ease;
+        }
+
+        /* إخفاء شريط التمرير */
+        .app-container ::-webkit-scrollbar { display: none; }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 25px;
+            overflow-y: auto;
+            flex-direction: column;
+            padding-bottom: 90px; /* مساحة للشريط السفلي */
+        }
+
+        .screen.active {
+            display: flex;
+            animation: bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Animations */
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: translateY(30px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        h2, h3 { color: var(--text-dark); margin-bottom: 20px; font-weight: 700; }
+        p { color: var(--text-light); line-height: 1.5; }
+        
+        /* الحقول */
+        .input-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .input-group i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            transition: 0.3s;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 16px 45px 16px 16px; /* مسافة للأيقونة */
+            border: 2px solid transparent;
+            border-radius: 15px;
+            background: var(--white);
+            color: var(--text-dark);
+            font-size: 15px;
+            outline: none;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        input:focus { border-color: var(--primary-color); }
+        input:focus + i { color: var(--primary-color); }
+
+        /* الأزرار */
+        .btn {
+            background-color: var(--primary-color);
+            color: #1a252f;
+            border: none;
+            padding: 16px;
+            border-radius: 15px;
+            font-weight: 800;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(162, 221, 226, 0.4);
+        }
+
+        .btn:active { transform: scale(0.96); }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            box-shadow: none;
+        }
+
+        .back-btn {
+            background: var(--white);
+            border: none;
+            color: var(--text-dark);
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: var(--shadow);
+            transition: 0.2s;
+        }
+        .back-btn:active { transform: scale(0.9); }
+
+        /* البطاقات */
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, background 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clickable-card:active { transform: scale(0.97); }
+
+        /* 1. Splash */
+        #splash { justify-content: center; align-items: center; background: var(--bg-color); }
+        .logo-circle {
+            width: 100px; height: 100px; background: var(--white);
+            border-radius: 30px; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 10px 30px rgba(162, 221, 226, 0.5);
+            animation: pulse 2s infinite;
+        }
+        .logo-text { font-size: 38px; font-weight: 800; color: var(--primary-dark); margin-top: 20px;}
+        
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(162, 221, 226, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(162, 221, 226, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(162, 221, 226, 0); }
+        }
+
+        /* 7. Home */
+        .balance-card { 
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); 
+            padding: 25px; border-radius: 25px; text-align: center; margin-bottom: 25px; 
+            color: #fff; box-shadow: 0 10px 25px rgba(162, 221, 226, 0.5);
+            position: relative; overflow: hidden;
+        }
+        /* شكل زينة في البطاقة */
+        .balance-card::before {
+            content: ''; position: absolute; top: -50px; right: -50px;
+            width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%;
+        }
+        .balance-card p { font-size: 14px; color: rgba(255,255,255,0.9); }
+        .balance-card h1 { font-size: 32px; margin-top: 5px; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        /* القائمة السريعة */
+        .grid-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 25px; }
+        .menu-item { text-align: center; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-dark); }
+        .menu-icon { 
+            background: var(--white); width: 60px; height: 60px; border-radius: 18px; 
+            display: flex; align-items: center; justify-content: center; 
+            margin: 0 auto 8px; font-size: 22px; color: var(--primary-dark);
+            box-shadow: var(--shadow); transition: 0.3s;
+        }
+        .menu-item:active .menu-icon { transform: scale(0.9); background: var(--primary-color); color: #fff;}
+
+        /* Navbar السفلية */
+        .bottom-nav { 
+            position: absolute; bottom: 0; width: 100%; background: var(--surface); 
+            display: flex; justify-content: space-around; padding: 15px 0; 
+            border-radius: 30px 30px 0 0; box-shadow: 0 -10px 20px rgba(0,0,0,0.05); 
+            z-index: 10; border-top: 1px solid rgba(0,0,0,0.02);
+        }
+        .nav-item { text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text-light); transition: 0.3s; }
+        .nav-item i { font-size: 22px; display: block; margin-bottom: 4px; transition: 0.3s; }
+        .nav-item.active { color: var(--primary-dark); }
+        .nav-item.active i { transform: translateY(-3px); }
+
+        /* القوائم والعمليات */
+        .list-item { 
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px; background: var(--white); border-radius: 15px; 
+            margin-bottom: 12px; cursor: pointer; box-shadow: var(--shadow);
+            animation: slideInRight 0.4s ease forwards; opacity: 0;
+        }
+        /* تأخير دخول القوائم */
+        .list-item:nth-child(1) { animation-delay: 0.1s; }
+        .list-item:nth-child(2) { animation-delay: 0.2s; }
+        .list-item:nth-child(3) { animation-delay: 0.3s; }
+
+        .item-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--bg-color); color: var(--primary-dark); margin-left: 10px; }
+        .amount { font-weight: 800; font-size: 15px; }
+        .amount.neg { color: var(--danger); }
+        .amount.pos { color: var(--success); }
+
+        /* Progress Bar */
+        .progress-bar { width: 100%; background: var(--bg-color); border-radius: 10px; height: 8px; margin: 12px 0; overflow: hidden; }
+        .progress-fill { width: 60%; background: var(--primary-dark); height: 100%; border-radius: 10px; }
+        
+        .spacer { flex-grow: 1; }
+        
+        /* التبديل للداكن */
+        .toggle-switch {
+            position: relative; display: inline-block; width: 50px; height: 26px;
+        }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary-dark); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+    <div id="splash" class="screen active">
+        <div class="logo-circle">
+            <i class="fa-solid fa-leaf fa-3x" style="color: var(--primary-dark);"></i>
+        </div>
+        <div class="logo-text">نَمَاء</div>
+        <p style="margin-top: 10px; letter-spacing: 1px;">NAMAA FINANCIAL</p>
+    </div>
+
+    <div id="onboarding" class="screen">
+        <div class="spacer"></div>
+        <div style="text-align: center; margin-bottom: 40px;">
+            <i class="fa-solid fa-shield-halved fa-5x" style="color: var(--primary-color);"></i>
+        </div>
+        <h2 style="text-align: center;">مرحباً بك في نماء</h2>
+        <p style="text-align: center; margin-bottom: 30px;">إدارة أموالك، تحويل سريع، وتتبع لمصروفاتك بكل سهولة وأمان.</p>
+        <div class="spacer"></div>
+        <button class="btn" onclick="nav('login')">ابدأ الآن <i class="fa-solid fa-arrow-left"></i></button>
+        <button class="btn btn-outline" onclick="nav('login')">تخطي</button>
+    </div>
+
+    <div id="login" class="screen">
+        <h2 style="margin-top: 30px; text-align: center;">تسجيل الدخول</h2>
+        <div style="text-align: center; margin-bottom: 30px; color: var(--primary-dark);">
+            <i class="fa-solid fa-user-lock fa-3x"></i>
+        </div>
+        <div class="input-group">
+            <input type="text" placeholder="اسم المستخدم أو الهوية">
+            <i class="fa-regular fa-id-card"></i>
+        </div>
+        <div class="input-group">
+            <input type="password" placeholder="كلمة المرور">
+            <i class="fa-solid fa-lock"></i>
+        </div>
+        <p style="text-align: left; margin-bottom: 20px; font-size: 14px; cursor: pointer; color: var(--primary-dark);" onclick="nav('forgot-password')">نسيت كلمة المرور؟</p>
+        <button class="btn" onclick="nav('otp')">دخول <i class="fa-solid fa-right-to-bracket"></i></button>
+        <div style="text-align: center; margin: 20px 0; color: var(--text-light);">أو</div>
+        <button class="btn btn-outline" onclick="nav('register')">إنشاء حساب جديد</button>
+    </div>
+
+    <div id="register" class="screen">
+        <button class="back-btn" onclick="nav('login')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>إنشاء حساب</h2>
+        <div class="input-group"><input type="text" placeholder="الاسم الكامل"><i class="fa-regular fa-user"></i></div>
+        <div class="input-group"><input type="tel" placeholder="رقم الجوال"><i class="fa-solid fa-mobile-screen"></i></div>
+        <div class="input-group"><input type="number" placeholder="رقم الهوية"><i class="fa-regular fa-id-card"></i></div>
+        <div class="input-group"><input type="password" placeholder="كلمة المرور"><i class="fa-solid fa-lock"></i></div>
+        <button class="btn" onclick="nav('otp')">إنشاء الحساب <i class="fa-solid fa-user-plus"></i></button>
+    </div>
+
+    <div id="forgot-password" class="screen">
+        <button class="back-btn" onclick="nav('login')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>استعادة كلمة المرور</h2>
+        <p style="margin-bottom: 20px; text-align: center;">أدخل رقم الجوال أو الهوية لإرسال رمز التحقق.</p>
+        <div class="input-group">
+            <input type="text" placeholder="رقم الجوال أو الهوية">
+            <i class="fa-solid fa-mobile-screen"></i>
+        </div>
+        <button class="btn" onclick="nav('otp')">إرسال رمز التحقق</button>
+    </div>
+
+    <div id="otp" class="screen">
+        <button class="back-btn" onclick="nav('login')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>رمز التحقق</h2>
+        <p style="text-align: center; margin-bottom: 30px;">أدخل الرمز المكون من 4 أرقام المرسل لجوالك</p>
+        <div style="display: flex; gap: 15px; margin-bottom: 30px; justify-content: center;">
+            <input type="text" maxlength="1" style="width: 50px; height: 60px; text-align: center; font-size: 24px; padding: 0; border-radius: 12px;">
+            <input type="text" maxlength="1" style="width: 50px; height: 60px; text-align: center; font-size: 24px; padding: 0; border-radius: 12px;">
+            <input type="text" maxlength="1" style="width: 50px; height: 60px; text-align: center; font-size: 24px; padding: 0; border-radius: 12px;">
+            <input type="text" maxlength="1" style="width: 50px; height: 60px; text-align: center; font-size: 24px; padding: 0; border-radius: 12px;">
+        </div>
+        <button class="btn" onclick="nav('home')">تأكيد <i class="fa-solid fa-check"></i></button>
+        <p style="text-align: center; margin-top: 15px; cursor: pointer; color: var(--primary-dark); font-weight: bold;">إعادة إرسال الرمز <i class="fa-solid fa-rotate-right"></i></p>
+    </div>
+
+    <div id="home" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 45px; height: 45px; background: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow);"><i class="fa-solid fa-user text-dark"></i></div>
+                <div><h3 style="margin: 0; font-size: 16px;">مرحباً، أحمد</h3><p style="margin: 0; font-size: 12px;">صباح الخير</p></div>
+            </div>
+            <div style="width: 40px; height: 40px; background: var(--white); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); cursor: pointer;" onclick="nav('notifications')">
+                <i class="fa-regular fa-bell" style="color: var(--text-dark); font-size: 20px;"></i>
+            </div>
+        </div>
+        
+        <div class="balance-card">
+            <p>الرصيد المتاح</p>
+            <h1>12,450.00 <span style="font-size: 16px;">ر.س</span></h1>
+            <p style="margin-top: 10px; font-size: 12px;"><i class="fa-solid fa-arrow-trend-up"></i> +2.4% هذا الشهر</p>
+        </div>
+
+        <div class="grid-menu">
+            <div class="menu-item" onclick="nav('transfer')"><div class="menu-icon"><i class="fa-solid fa-money-right-left"></i></div>تحويل</div>
+            <div class="menu-item" onclick="nav('accounts')"><div class="menu-icon"><i class="fa-solid fa-building-columns"></i></div>حسابات</div>
+            <div class="menu-item" onclick="nav('cards')"><div class="menu-icon"><i class="fa-regular fa-credit-card"></i></div>بطاقات</div>
+            <div class="menu-item" onclick="nav('bills')"><div class="menu-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>فواتير</div>
+            <div class="menu-item" onclick="nav('savings')"><div class="menu-icon"><i class="fa-solid fa-bullseye"></i></div>ادخار</div>
+            <div class="menu-item" onclick="nav('transactions')"><div class="menu-icon"><i class="fa-solid fa-chart-pie"></i></div>عمليات</div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="margin: 0; font-size: 16px;">آخر العمليات</h3>
+            <span style="font-size: 12px; color: var(--primary-dark); cursor: pointer;" onclick="nav('transactions')">عرض الكل</span>
+        </div>
+        
+        <div class="list-item">
+            <div style="display: flex; align-items: center;">
+                <div class="item-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+                <div style="margin-right: 15px;"><strong>سوبر ماركت</strong><br><small>اليوم، 10:30 ص</small></div>
+            </div>
+            <div class="amount neg">-120.00 ر.س</div>
+        </div>
+        <div class="list-item">
+            <div style="display: flex; align-items: center;">
+                <div class="item-icon" style="background: #e8f8f5; color: var(--success);"><i class="fa-solid fa-arrow-down"></i></div>
+                <div style="margin-right: 15px;"><strong>حوالة واردة</strong><br><small>أمس</small></div>
+            </div>
+            <div class="amount pos">+500.00 ر.س</div>
+        </div>
+    </div>
+
+    <div id="accounts" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>حساباتي</h2>
+        <div class="card clickable-card" onclick="nav('account-details')">
+            <div style="display: flex; justify-content: space-between;">
+                <h3><i class="fa-solid fa-wallet" style="color: var(--primary-dark);"></i> حساب جاري</h3>
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+            </div>
+            <p style="letter-spacing: 2px;">SA12 3456 **** 7890</p>
+            <h2 style="text-align: right; margin-top: 15px; margin-bottom: 0;">10,000.00 ر.س</h2>
+        </div>
+        <div class="card clickable-card" onclick="nav('account-details')">
+            <div style="display: flex; justify-content: space-between;">
+                <h3><i class="fa-solid fa-piggy-bank" style="color: var(--primary-dark);"></i> حساب ادخار</h3>
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+            </div>
+            <p style="letter-spacing: 2px;">SA98 7654 **** 3210</p>
+            <h2 style="text-align: right; margin-top: 15px; margin-bottom: 0;">2,450.00 ر.س</h2>
+        </div>
+    </div>
+
+    <div id="account-details" class="screen">
+        <button class="back-btn" onclick="nav('accounts')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>تفاصيل الحساب</h2>
+        <div class="card" style="text-align: center; padding: 30px 20px;">
+            <p>الرصيد المتاح</p>
+            <h1 style="color: var(--primary-dark); margin: 10px 0;">10,000.00 ر.س</h1>
+            <div style="margin-top: 20px; background: var(--bg-color); padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-family: monospace; font-size: 14px; letter-spacing: 1px;">SA12345678901234</span>
+                <i class="fa-regular fa-copy" style="color: var(--primary-dark); cursor: pointer;" onclick="alert('تم النسخ')"></i>
+            </div>
+        </div>
+        <button class="btn" onclick="nav('transfer')"><i class="fa-solid fa-paper-plane"></i> تحويل من هذا الحساب</button>
+    </div>
+
+    <div id="cards" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>بطاقاتي</h2>
+        <div class="card clickable-card" onclick="nav('card-details')" style="background: linear-gradient(135deg, #1e272e, #485460); color: white; border-radius: 20px; padding: 25px; min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: bold; font-size: 18px;">مدى mada</span>
+                <i class="fa-brands fa-cc-visa fa-2x"></i>
+            </div>
+            <div>
+                <p style="color: #d2dae2; margin-bottom: 5px; font-size: 12px;">رقم البطاقة</p>
+                <p style="font-size: 20px; letter-spacing: 3px; font-family: monospace;">**** **** **** 1234</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="card-details" class="screen">
+        <button class="back-btn" onclick="nav('cards')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>إدارة البطاقة</h2>
+        <div class="card" style="background: linear-gradient(135deg, #1e272e, #485460); color: white; border-radius: 20px; padding: 25px; min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: bold;">مدى mada</span>
+                <i class="fa-brands fa-cc-visa fa-2x"></i>
+            </div>
+            <div>
+                <p id="card-number" style="font-size: 22px; letter-spacing: 3px; font-family: monospace;">**** **** **** 1234</p>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button class="btn btn-outline" onclick="toggleCard()" id="toggle-btn" style="flex: 1;"><i class="fa-regular fa-eye"></i> إظهار الرقم</button>
+            <button class="btn btn-outline" style="flex: 1;"><i class="fa-solid fa-key"></i> تغيير الرمز</button>
+        </div>
+        
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div><strong><i class="fa-regular fa-snowflake" style="color: var(--danger);"></i> تجميد البطاقة</strong><br><small>إيقاف مؤقت للعمليات</small></div>
+                <label class="toggle-switch">
+                    <input type="checkbox" onchange="alert(this.checked ? 'تم تجميد البطاقة' : 'تم تنشيط البطاقة')">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div id="transfer" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>تحويل مالي</h2>
+        
+        <div class="input-group">
+            <select style="appearance: none;">
+                <option>من: حساب جاري - 10,000 ر.س</option>
+                <option>من: حساب ادخار - 2,450 ر.س</option>
+            </select>
+            <i class="fa-solid fa-chevron-down"></i>
+        </div>
+        
+        <div class="input-group">
+            <input type="text" placeholder="اسم المستفيد أو الآيبان">
+            <i class="fa-regular fa-address-book"></i>
+        </div>
+        
+        <div class="input-group">
+            <input type="number" placeholder="المبلغ (ر.س)">
+            <i class="fa-solid fa-money-bill-wave"></i>
+        </div>
+        
+        <div class="spacer"></div>
+        <button class="btn" onclick="alert('تم إرسال الحوالة بنجاح!'); nav('home');">تأكيد التحويل <i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+
+    <div id="transactions" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>سجل العمليات</h2>
+        
+        <div style="display: flex; background: var(--white); border-radius: 12px; padding: 5px; margin-bottom: 20px; box-shadow: var(--shadow);">
+            <div style="flex: 1; text-align: center; padding: 10px; background: var(--primary-color); border-radius: 8px; font-weight: bold;">الكل</div>
+            <div style="flex: 1; text-align: center; padding: 10px; color: var(--text-light);">وارد</div>
+            <div style="flex: 1; text-align: center; padding: 10px; color: var(--text-light);">صادر</div>
+        </div>
+
+        <div class="list-item">
+            <div style="display: flex; align-items: center;">
+                <div class="item-icon" style="background: #fdedec; color: var(--danger);"><i class="fa-solid fa-bolt"></i></div>
+                <div style="margin-right: 15px;"><strong>فاتورة كهرباء</strong><br><small>2026-03-25</small></div>
+            </div>
+            <div class="amount neg">-150 ر.س</div>
+        </div>
+        <div class="list-item">
+            <div style="display: flex; align-items: center;">
+                <div class="item-icon" style="background: #e8f8f5; color: var(--success);"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                <div style="margin-right: 15px;"><strong>إيداع راتب</strong><br><small>2026-03-01</small></div>
+            </div>
+            <div class="amount pos">+15,000 ر.س</div>
+        </div>
+    </div>
+
+    <div id="savings" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>الادخار والأهداف</h2>
+        
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <h3><i class="fa-solid fa-car-side" style="color: var(--primary-dark);"></i> شراء سيارة</h3>
+                <strong>60%</strong>
+            </div>
+            <p style="font-size: 12px;">تم جمع 6,000 من أصل 10,000 ر.س</p>
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+        </div>
+        
+        <div class="input-group">
+            <input type="number" placeholder="المبلغ المراد إضافته">
+            <i class="fa-solid fa-plus"></i>
+        </div>
+        <button class="btn">إضافة للهدف</button>
+    </div>
+
+    <div id="notifications" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>الإشعارات</h2>
+        
+        <div class="list-item" style="border-right: 4px solid var(--success);">
+            <div>
+                <strong><i class="fa-solid fa-shield-check" style="color: var(--success);"></i> تسجيل دخول ناجح</strong>
+                <p style="font-size: 12px; margin-top: 5px;">تم تسجيل الدخول من جهاز جديد.</p>
+            </div>
+            <small style="color: var(--text-light);">الآن</small>
+        </div>
+        
+        <div class="list-item" style="border-right: 4px solid var(--danger);">
+            <div>
+                <strong><i class="fa-solid fa-credit-card" style="color: var(--danger);"></i> عملية خصم</strong>
+                <p style="font-size: 12px; margin-top: 5px;">تم خصم 120 ر.س (سوبر ماركت).</p>
+            </div>
+            <small style="color: var(--text-light);">منذ ساعتين</small>
+        </div>
+    </div>
+
+    <div id="profile" class="screen">
+        <h2 style="text-align: center; margin-top: 20px;">حسابي</h2>
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="width: 100px; height: 100px; background: var(--white); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); border: 3px solid var(--primary-color);">
+                <i class="fa-solid fa-user fa-3x" style="color: var(--text-light);"></i>
+            </div>
+            <h3 style="margin-bottom: 5px;">أحمد محمد</h3>
+            <span style="background: #e8f8f5; color: var(--success); padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold;">نشط ✓</span>
+        </div>
+        
+        <div class="card clickable-card"><i class="fa-regular fa-pen-to-square"></i> تعديل البيانات الشخصية</div>
+        <div class="card clickable-card"><i class="fa-solid fa-headset"></i> الدعم الفني والمساعدة</div>
+        <div class="spacer"></div>
+        <button class="btn btn-outline" style="color: var(--danger); border-color: var(--danger);" onclick="nav('login')"><i class="fa-solid fa-arrow-right-from-bracket"></i> تسجيل الخروج</button>
+    </div>
+
+    <div id="settings" class="screen">
+        <h2 style="margin-top: 20px;">الإعدادات</h2>
+        
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+            <div><i class="fa-solid fa-moon" style="width: 25px;"></i> الوضع الداكن</div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="card clickable-card" style="display: flex; justify-content: space-between; align-items: center;">
+            <div><i class="fa-solid fa-shield-halved" style="width: 25px;"></i> إعدادات الأمان والخصوصية</div>
+            <i class="fa-solid fa-chevron-left text-light"></i>
+        </div>
+        
+        <div class="card clickable-card" style="display: flex; justify-content: space-between; align-items: center;">
+            <div><i class="fa-solid fa-globe" style="width: 25px;"></i> لغة التطبيق</div>
+            <span style="color: var(--primary-dark); font-weight: bold;">العربية</span>
+        </div>
+    </div>
+
+    <div id="bills" class="screen">
+        <button class="back-btn" onclick="nav('home')"><i class="fa-solid fa-chevron-right"></i></button>
+        <h2>سداد الفواتير</h2>
+        
+        <div class="grid-menu" style="grid-template-columns: repeat(2, 1fr); gap: 15px;">
+            <div class="card clickable-card" style="text-align: center; margin: 0; padding: 25px 10px;">
+                <i class="fa-solid fa-bolt fa-2x" style="color: #f1c40f; margin-bottom: 10px;"></i><br>كهرباء
+            </div>
+            <div class="card clickable-card" style="text-align: center; margin: 0; padding: 25px 10px;">
+                <i class="fa-solid fa-droplet fa-2x" style="color: #3498db; margin-bottom: 10px;"></i><br>مياه
+            </div>
+            <div class="card clickable-card" style="text-align: center; margin: 0; padding: 25px 10px;">
+                <i class="fa-solid fa-wifi fa-2x" style="color: #9b59b6; margin-bottom: 10px;"></i><br>إنترنت
+            </div>
+            <div class="card clickable-card" style="text-align: center; margin: 0; padding: 25px 10px;">
+                <i class="fa-solid fa-mobile-screen fa-2x" style="color: #2ecc71; margin-bottom: 10px;"></i><br>اتصالات
+            </div>
+        </div>
+        
+        <h3 style="margin-top: 15px; font-size: 16px;">تفاصيل السداد</h3>
+        <div class="input-group">
+            <input type="text" placeholder="رقم الفاتورة أو الحساب">
+            <i class="fa-solid fa-hashtag"></i>
+        </div>
+        <button class="btn" onclick="alert('تم سداد الفاتورة!'); nav('home');">دفع الآن</button>
+    </div>
+
+    <div id="bottom-nav" class="bottom-nav" style="display: none;">
+        <div class="nav-item" id="nav-home" onclick="nav('home')"><i class="fa-solid fa-house"></i>الرئيسية</div>
+        <div class="nav-item" id="nav-settings" onclick="nav('settings')"><i class="fa-solid fa-gear"></i>الإعدادات</div>
+        <div class="nav-item" id="nav-profile" onclick="nav('profile')"><i class="fa-solid fa-user"></i>حسابي</div>
+    </div>
+
+</div>
+
+<script>
+    // نظام التنقل بين الشاشات المطور
+    function nav(targetScreenId) {
+        // إخفاء كل الشاشات
+        const screens = document.querySelectorAll('.screen');
+        screens.forEach(s => s.classList.remove('active'));
+        
+        // إظهار الشاشة المطلوبة
+        document.getElementById(targetScreenId).classList.add('active');
+
+        // إدارة الشريط السفلي
+        const bottomNav = document.getElementById('bottom-nav');
+        const mainScreens = ['home', 'profile', 'settings']; 
+        
+        if(mainScreens.includes(targetScreenId)) {
+            bottomNav.style.display = 'flex';
+            
+            // تحديث الأيقونة النشطة
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-' + targetScreenId).classList.add('active');
+        } else {
+            bottomNav.style.display = 'none';
+        }
+    }
+
+    // الانتقال التلقائي من الـ Splash
+    setTimeout(() => {
+        if(document.getElementById('splash').classList.contains('active')){
+            nav('onboarding');
+        }
+    }, 2500);
+
+    // تفعيل وإلغاء الوضع الداكن
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        document.getElementById('app').classList.toggle('dark-mode');
+    }
+
+    // إخفاء وإظهار رقم البطاقة
+    let isCardVisible = false;
+    function toggleCard() {
+        const cardEl = document.getElementById('card-number');
+        const btn = document.getElementById('toggle-btn');
+        if(isCardVisible) {
+            cardEl.innerText = "**** **** **** 1234";
+            btn.innerHTML = '<i class="fa-regular fa-eye"></i> إظهار الرقم';
+        } else {
+            cardEl.innerText = "4567 8901 2345 1234";
+            btn.innerHTML = '<i class="fa-regular fa-eye-slash"></i> إخفاء الرقم';
+        }
+        isCardVisible = !isCardVisible;
+    }
+</script>
+
+</body>
+</html>
